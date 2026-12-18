@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Let's Learning English</title>
+<style>
+  :root {
+    --pink: #ff9ec7;
+    --yellow: #ffd166;
+    --green: #6bcb77;
+    --blue: #7ec8e3;
+    --purple: #c8a2ff;
+    --red: #ff6b6b;
+    --ink: #4a4a68;
+    --bg: #fff4f8;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 10% 10%, #ffe0ec 0%, transparent 40%),
+      radial-gradient(circle at 90% 20%, #fff3c4 0%, transparent 40%),
+      radial-gradient(circle at 50% 90%, #d8f0ff 0%, transparent 45%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Floating decorations ---------- */
+  .bubble {
+    position: fixed;
+    font-size: 2.4rem;
+    opacity: 0.55;
+    pointer-events: none;
+    animation: floaty 6s ease-in-out infinite;
+    z-index: 0;
+  }
+  .bubble.b1 { top: 8%; left: 6%; animation-delay: 0s; }
+  .bubble.b2 { top: 18%; right: 8%; animation-delay: 1.2s; font-size: 3rem; }
+  .bubble.b3 { bottom: 10%; left: 10%; animation-delay: 2.4s; }
+  .bubble.b4 { bottom: 16%; right: 6%; animation-delay: 0.6s; font-size: 2rem; }
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50% { transform: translateY(-18px) rotate(6deg); }
+  }
+
+  /* ---------- Card ---------- */
+  .app {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border: 4px solid #fff;
+    border-radius: 28px;
+    box-shadow: 0 18px 45px rgba(255, 158, 199, 0.35), 0 4px 0 #ffd1e6 inset;
+    padding: 36px 28px 32px;
+    text-align: center;
+  }
+
+  /* ---------- Screens ---------- */
+  .screen { display: none; }
+  .screen.active { display: block; animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.85) translateY(12px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* ---------- Home ---------- */
+  .home-emoji { font-size: 4rem; margin-bottom: 10px; }
+  .home-title {
+    font-size: clamp(1.9rem, 6vw, 2.8rem);
+    color: #ff6fa5;
+    text-shadow: 2px 3px 0 #fff3c4;
+    margin-bottom: 8px;
+  }
+  .home-sub { color: #9a8fae; font-size: 1.1rem; margin-bottom: 28px; }
+
+  /* ---------- Big button ---------- */
+  .big-btn {
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(180deg, #ffb347, #ff7e5f);
+    border: none;
+    border-radius: 999px;
+    padding: 16px 44px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #e0553a, 0 10px 20px rgba(255, 126, 95, 0.35);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .big-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #e0553a, 0 14px 24px rgba(255, 126, 95, 0.4); }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #e0553a; }
+
+  /* ---------- Question ---------- */
+  .q-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .q-dots { display: flex; gap: 8px; }
+  .q-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #f0e6ee;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .q-dot.done { background: var(--green); }
+  .q-dot.now  { background: var(--pink); transform: scale(1.25); }
+  .q-label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #b39bd0;
+    letter-spacing: 0.04em;
+  }
+
+  .q-pic {
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 1 / 1;
+    margin: 6px auto 22px;
+    border-radius: 24px;
+    border: 6px solid #fff;
+    box-shadow: 0 10px 28px rgba(126, 200, 227, 0.45);
+    object-fit: cover;
+    background: #f6f0ff;
+    display: block;
+  }
+  .q-prompt { font-size: 1.15rem; color: #7a6e94; margin-bottom: 18px; }
+
+  /* ---------- Options ---------- */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .opt {
+    position: relative;
+    font: inherit;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ink);
+    background: #fff;
+    border: 3px solid #e6dff0;
+    border-radius: 20px;
+    padding: 18px 10px;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.2s, background 0.2s;
+    box-shadow: 0 4px 0 #e6dff0;
+  }
+  .opt:hover:not(.disabled) {
+    border-color: var(--blue);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #cfe6f2;
+  }
+  .opt:active:not(.disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #e6dff0; }
+  .opt .mark {
+    position: absolute;
+    top: 6px; right: 10px;
+    font-size: 1.3rem;
+    font-weight: 900;
+  }
+  .opt.wrong {
+    border-color: var(--red);
+    background: #ffe8e8;
+    color: #c0392b;
+    cursor: default;
+  }
+  .opt.wrong .mark { color: var(--red); }
+  .opt.correct {
+    border-color: var(--green);
+    background: #e4f7e6;
+    color: #27ae60;
+    cursor: default;
+    animation: wiggle 0.5s ease;
+  }
+  .opt.correct .mark { color: var(--green); }
+  .opt.disabled { cursor: default; opacity: 0.85; }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-4deg); }
+    75% { transform: rotate(4deg); }
+  }
+
+  /* ---------- Victory ---------- */
+  .victory-emoji { font-size: 5rem; animation: bounce 1.2s ease infinite; }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-14px); }
+  }
+  .victory-title {
+    font-size: clamp(1.8rem, 6vw, 2.6rem);
+    color: var(--green);
+    text-shadow: 2px 3px 0 #e4f7e6;
+    margin: 10px 0 8px;
+  }
+  .victory-sub { color: #9a8fae; font-size: 1.1rem; margin-bottom: 26px; }
+  .again-btn {
+    background: linear-gradient(180deg, #8ad7ff, #5ea9e8);
+    box-shadow: 0 6px 0 #3d7fb8, 0 10px 20px rgba(94, 169, 232, 0.35);
+  }
+  .again-btn:hover { box-shadow: 0 8px 0 #3d7fb8, 0 14px 24px rgba(94, 169, 232, 0.4); }
+  .again-btn:active { box-shadow: 0 2px 0 #3d7fb8; }
+
+  /* ---------- Back link ---------- */
+  .back-link {
+    margin-top: 22px;
+    color: #b39bd0;
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .back-link:hover { color: var(--pink); text-decoration: underline; }
+
+  @media (max-width: 420px) {
+    .options { grid-template-columns: 1fr; }
+    .app { padding: 28px 18px 24px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="bubble b1" aria-hidden="true">🌈</div>
+  <div class="bubble b2" aria-hidden="true">⭐</div>
+  <div class="bubble b3" aria-hidden="true">🎈</div>
+  <div class="bubble b4" aria-hidden="true">🍭</div>
+
+  <main class="app">
+
+    <!-- ===== Home Screen ===== -->
+    <section class="screen active" id="home">
+      <div class="home-emoji">📚✨</div>
+      <h1 class="home-title">Let's learning English</h1>
+      <p class="home-sub">Tap the pictures and learn fun words!</p>
+      <button class="big-btn" id="startBtn">Start</button>
+    </section>
+
+    <!-- ===== Quiz Screen ===== -->
+    <section class="screen" id="quiz">
+      <div class="q-top">
+        <span class="q-label" id="qLabel">Question 1 / 3</span>
+        <div class="q-dots" id="qDots"></div>
+      </div>
+      <img class="q-pic" id="qPic" src="" alt="What is this?" />
+      <p class="q-prompt">What is this?</p>
+      <div class="options" id="options"></div>
+    </section>
+
+    <!-- ===== Victory Screen ===== -->
+    <section class="screen" id="victory">
+      <div class="victory-emoji">🎉🏆</div>
+      <h2 class="victory-title">Hooray! You did it!</h2>
+      <p class="victory-sub">Great job, little star! You learned 3 new words.</p>
+      <button class="big-btn again-btn" id="againBtn">Play Again</button>
+    </section>
+
+    <a class="back-link" href="projects.html">&larr; Back to Projects</a>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ----- Questions -----
+  // Each: image file, correct word, distractor words
+  var QUESTIONS = [
+    { img: '1.jpg', answer: 'apple',  distractors: ['banana', 'pear', 'grape'] },
+    { img: '2.jpg', answer: 'dog',    distractors: ['cat', 'mouse', 'bird'] },
+    { img: '3.jpg', answer: 'eye',    distractors: ['hand', 'foot', 'nose'] }
+  ];
+
+  var home     = document.getElementById('home');
+  var quiz     = document.getElementById('quiz');
+  var victory  = document.getElementById('victory');
+  var startBtn = document.getElementById('startBtn');
+  var againBtn = document.getElementById('againBtn');
+  var qPic     = document.getElementById('qPic');
+  var qLabel   = document.getElementById('qLabel');
+  var qDots    = document.getElementById('qDots');
+  var options  = document.getElementById('options');
+
+  var current = 0;
+  var answered = false;
+
+  function showScreen(el) {
+    [home, quiz, victory].forEach(function (s) { s.classList.remove('active'); });
+    el.classList.add('active');
+  }
+
+  // Shuffle an array (returns a new array)
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function renderDots() {
+    qDots.innerHTML = '';
+    for (var i = 0; i < QUESTIONS.length; i++) {
+      var d = document.createElement('span');
+      d.className = 'q-dot' + (i < current ? ' done' : (i === current ? ' now' : ''));
+      qDots.appendChild(d);
+    }
+  }
+
+  function renderQuestion() {
+    answered = false;
+    var q = QUESTIONS[current];
+    qLabel.textContent = 'Question ' + (current + 1) + ' / ' + QUESTIONS.length;
+    qPic.src = q.img;
+    qPic.alt = 'Picture of ' + q.answer;
+    renderDots();
+
+    // Build option list: correct + distractors, shuffled
+    var words = shuffle([q.answer].concat(q.distractors));
+    options.innerHTML = '';
+    words.forEach(function (w) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt';
+      btn.dataset.word = w;
+      btn.textContent = w;
+      var mark = document.createElement('span');
+      mark.className = 'mark';
+      btn.appendChild(mark);
+      options.appendChild(btn);
+    });
+  }
+
+  function onOptionClick(e) {
+    if (answered) return;
+    var btn = e.target.closest('.opt');
+    if (!btn) return;
+
+    var word = btn.dataset.word;
+    var correct = QUESTIONS[current].answer;
+
+    if (word === correct) {
+      // Mark correct with green check, then advance
+      btn.classList.add('correct', 'disabled');
+      btn.querySelector('.mark').textContent = '✓';
+      answered = true;
+      // disable all options
+      Array.prototype.forEach.call(options.querySelectorAll('.opt'), function (o) {
+        o.classList.add('disabled');
+      });
+      // Advance after a short celebration pause
+      setTimeout(function () {
+        current++;
+        if (current >= QUESTIONS.length) {
+          showScreen(victory);
+        } else {
+          renderQuestion();
+        }
+      }, 900);
+    } else {
+      // Mark wrong with red cross; keep the rest clickable
+      btn.classList.add('wrong', 'disabled');
+      btn.querySelector('.mark').textContent = '✗';
+    }
+  }
+
+  function startQuiz() {
+    current = 0;
+    renderQuestion();
+    showScreen(quiz);
+  }
+
+  startBtn.addEventListener('click', startQuiz);
+  againBtn.addEventListener('click', startQuiz);
+  options.addEventListener('click', onOptionClick);
+})();
+</script>
+</body>
+</html>

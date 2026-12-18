@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A Comparison of European &amp; Chinese History</title>
+<style>
+  /* ---------- Palette ---------- */
+  :root {
+    --paper:      #faf6ec;
+    --paper-dark: #ece0c4;
+    --ink:        #2a2118;
+    --ink-soft:   #6b5a42;
+    --gold:       #b08830;
+    --gold-soft:  #d9b34a;
+    --sepia:      #7a6240;
+    --europe:     #d9be5e;     /* light yellow */
+    --europe-2:   #efe0a0;     /* lighter yellow */
+    --china:      #c7932e;     /* rich gold */
+    --china-2:    #e6ba4c;     /* bright gold */
+    --line:       #c9b890;
+    --red-seal:   #a83232;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    color: var(--ink);
+    /* Uniform parchment background */
+    background-color: var(--paper);
+    min-height: 100vh;
+    padding: 36px 24px 60px;
+  }
+
+  /* ---------- Title / header ---------- */
+  .wrap { max-width: 1160px; margin: 0 auto; }
+  .title-bar {
+    text-align: center;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 20px 10px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .title-bar::before, .title-bar::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 1px;
+    background: var(--gold);
+  }
+  .title-bar::before { top: -3px; }
+  .title-bar::after  { bottom: -3px; }
+  h1 {
+    font-size: clamp(1.4rem, 3.5vw, 2.1rem);
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    font-variant: small-caps;
+    font-weight: 700;
+  }
+  .subtitle {
+    margin-top: 8px;
+    font-style: italic;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+
+  /* ---------- Legend ---------- */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: var(--ink-soft); }
+  .legend-swatch {
+    width: 20px; height: 12px; border-radius: 2px;
+    border: 1px solid var(--sepia);
+  }
+  .sw-eu { background: var(--europe); }
+  .sw-cn { background: var(--china); }
+
+  /* ---------- Timeline ---------- */
+  .timeline {
+    position: relative;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px 0 14px;
+    /* horizontal scroll on small screens */
+    overflow-x: auto;
+  }
+  .timeline-inner {
+    position: relative;
+    /* wide x-axis so all names fit on a single line */
+    min-width: 2000px;
+    height: 0; /* set by JS */
+  }
+
+  /* Tinted zones: subtle background for each region */
+  .zone {
+    position: absolute;
+    left: 0; right: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .zone.eu { background: transparent; top: 0; }
+  .zone.cn { background: transparent; bottom: 0; }
+
+  /* Vertical year gridlines running through both halves */
+  .gridline {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(122,98,64,0.10);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .gridline.major { background: rgba(122,98,64,0.22); }
+
+  /* Central axis */
+  .axis {
+    position: absolute;
+    left: 0; right: 0;
+    height: 0;
+    border-top: 2px solid var(--sepia);
+    z-index: 4;
+  }
+
+  /* Side labels (Europe / China) */
+  .side-label {
+    position: absolute;
+    font-size: 0.72rem;
+    font-variant: small-caps;
+    letter-spacing: 0.16em;
+    font-weight: 700;
+    pointer-events: none;
+    z-index: 6;
+    border: 1px solid var(--line);
+    padding: 3px 12px;
+    background: var(--paper);
+    border-radius: 2px;
+  }
+  .side-label.eu { top: 12px; left: 12px; color: var(--sepia); }
+  .side-label.cn { bottom: 12px; right: 12px; top: auto; left: auto; color: var(--sepia); }
+
+  /* Year tick labels along the axis */
+  .ticks { position: absolute; left: 0; right: 0; height: 0; z-index: 5; }
+  .tick {
+    position: absolute;
+    transform: translateX(-50%);
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .tick .tick-mark {
+    display: block;
+    width: 2px; height: 18px;
+    background: var(--sepia);
+    margin: 0 auto;
+  }
+  .tick span { display: block; margin-top: 3px; white-space: nowrap; }
+
+  /* Period blocks — flat, academic style */
+  .block {
+    position: absolute;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.22);
+    padding: 3px 7px;
+    overflow: hidden;
+    cursor: default;
+    transition: filter 0.12s;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 3;
+  }
+  .block:hover {
+    filter: brightness(1.06) saturate(1.1);
+    z-index: 20;
+  }
+  .block.eu { background: linear-gradient(180deg, var(--europe-2), var(--europe)); }
+  .block.cn { background: linear-gradient(180deg, var(--china-2), var(--china)); }
+  .block .b-name {
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+    white-space: nowrap;
+    overflow: visible;
+  }
+  .block .b-years {
+    color: rgba(255,255,255,0.9);
+    font-size: 0.66rem;
+    font-style: italic;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .block .b-name:only-child { font-size: 0.8rem; }
+  /* Yellow/gold blocks need dark text for contrast */
+  .block.eu .b-name, .block.cn .b-name { color: var(--ink); text-shadow: 0 1px 1px rgba(255,255,255,0.4); }
+  .block.eu .b-years, .block.cn .b-years { color: rgba(42,33,24,0.7); }
+
+  /* Tooltip on hover — minimal */
+  .block .tip {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 6px 10px;
+    border-radius: 3px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+    z-index: 30;
+    transition: opacity 0.12s;
+    pointer-events: none;
+    border: 1px solid var(--gold);
+  }
+  .block .tip::after {
+    content: "";
+    position: absolute;
+    top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--ink);
+  }
+  .block:hover .tip { visibility: visible; opacity: 1; }
+
+  /* ---------- Footer ---------- */
+  .footnote {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .back-link {
+    display: block;
+    text-align: center;
+    margin-top: 18px;
+    color: var(--gold);
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+  .back-link:hover { color: var(--red-seal); text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    .title-bar::before, .title-bar::after { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="title-bar">
+    <h1>A Chronicle of Nations</h1>
+    <p class="subtitle">Historical Periods of East &amp; West &mdash; Placed Upon a Single Axis of Years</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-swatch sw-eu"></span> European periods</div>
+    <div class="legend-item"><span class="legend-swatch sw-cn"></span> Chinese periods</div>
+  </div>
+
+  <div class="timeline" id="timeline">
+    <div class="timeline-inner" id="timelineInner">
+      <div class="side-label eu">European Periods (Above)</div>
+      <div class="side-label cn">Chinese Dynasties (Below)</div>
+      <div class="axis"></div>
+      <div class="ticks" id="ticks"></div>
+      <!-- blocks injected by JS -->
+    </div>
+  </div>
+
+  <p class="footnote">Rendered in the year of our Lord &amp; of the common era &mdash; a modest chart for curious minds.</p>
+  <a class="back-link" href="projects.html">&larr; Back to Projects</a>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Data ---------- */
+  // start/end in years; BCE is negative.
+  var EUROPE = [
+    { name: 'Roman Republic',          start:  -509, end:   -27 },
+    { name: 'Western Roman Empire',    start:   -27, end:   476 },
+    { name: 'Eastern Roman Empire',    start:   330, end:  1453 },
+    { name: 'Middle Ages',             start:   476, end:  1453 },
+    { name: 'Frankish Kingdom',        start:   481, end:   843 },
+    { name: 'Kievan Rus\'',            start:   882, end:  1240 },
+    { name: 'Duchy of Normandy',       start:   911, end:  1204 },
+    { name: 'Kingdom of England',      start:   927, end:  1707 },
+    { name: 'Holy Roman Empire',       start:   962, end:  1806 },
+    { name: 'Grand Duchy of Moscow',   start:  1283, end:  1547 },
+    { name: 'Ottoman Empire',          start:  1299, end:  1923 },
+    { name: 'Portuguese Empire',       start:  1415, end:  1999 },
+    { name: 'Spanish Empire',          start:  1492, end:  1898 },
+    { name: 'Tsardom of Russia',       start:  1547, end:  1721 },
+    { name: 'Dutch Republic',          start:  1581, end:  1795 },
+    { name: 'Commonwealth of England', start:  1649, end:  1660 },
+    { name: 'Russian Empire',          start:  1721, end:  1917 },
+    { name: 'First French Empire',     start:  1804, end:  1815 },
+    { name: 'German Confederation',    start:  1815, end:  1866 },
+    { name: 'Austro-Hungarian Empire', start:  1867, end:  1918 },
+    { name: 'Kingdom of Italy',        start:  1861, end:  1946 },
+    { name: 'German Empire',           start:  1871, end:  1918 },
+    { name: 'Soviet Union',            start:  1922, end:  1991 }
+  ];
+
+  var CHINA = [
+    { name: 'Zhou Dynasty',                start: -1046, end:  -256 },
+    { name: 'Qin Dynasty',                 start:  -221, end:  -207 },
+    { name: 'Han Dynasty',                 start:  -202, end:   220 },
+    { name: 'Three Kingdoms',              start:   220, end:   280 },
+    { name: 'Jin Dynasty',                 start:   265, end:   420 },
+    { name: 'Northern & Southern Dyn.',    start:   420, end:   589 },
+    { name: 'Sui Dynasty',                 start:   581, end:   618 },
+    { name: 'Tang Dynasty',                start:   618, end:   907 },
+    { name: 'Five Dynasties',              start:   907, end:   960 },
+    { name: 'Song Dynasty',                start:   960, end:  1279 },
+    { name: 'Yuan Dynasty',                start:  1271, end:  1368 },
+    { name: 'Ming Dynasty',                start:  1368, end:  1644 },
+    { name: 'Qing Dynasty',                start:  1636, end:  1912 }
+  ];
+
+  /* ---------- Year range & scale ---------- */
+  var MIN_YEAR = -1100;   // 1100 BCE
+  var MAX_YEAR =  2050;   // 2050 CE
+  var SPAN = MAX_YEAR - MIN_YEAR;
+  var MIN_BLOCK_WIDTH = 210; // blocks shorter than this are widened so names fit one line
+
+  var inner = document.getElementById('timelineInner');
+  // Year-to-pixel: left edge = MIN_YEAR, right edge = MAX_YEAR
+  var availWidth = inner.clientWidth || inner.offsetWidth || 900;
+  function yearToX(year) { return ((year - MIN_YEAR) / SPAN) * availWidth; }
+  function yearsToWidth(y0, y1) { return ((y1 - y0) / SPAN) * availWidth; }
+  // Pixel footprint of a period (respects minimum width for short dynasties)
+  function pixelSpan(p) {
+    var left = yearToX(p.start);
+    var w = Math.max(yearsToWidth(p.start, p.end), MIN_BLOCK_WIDTH);
+    return { left: left, right: left + w };
+  }
+
+  /* ---------- Lane assignment (no pixel overlap) ---------- */
+  // Assigns each period to the first lane where its PIXEL footprint does not
+  // overlap any period already in that lane. Short periods are widened to
+  // MIN_BLOCK_WIDTH, so this prevents padding-driven collisions too.
+  function assignLanes(periods) {
+    var sorted = periods.slice().sort(function (a, b) { return a.start - b.start; });
+    var lanes = [];
+    sorted.forEach(function (p) {
+      var ps = pixelSpan(p);
+      var laneIdx = -1;
+      for (var i = 0; i < lanes.length; i++) {
+        var overlaps = lanes[i].some(function (q) {
+          var qs = pixelSpan(q);
+          return ps.left < qs.right && qs.left < ps.right;
+        });
+        if (!overlaps) { laneIdx = i; break; }
+      }
+      if (laneIdx === -1) { laneIdx = lanes.length; lanes.push([]); }
+      lanes[laneIdx].push(p);
+      p.lane = laneIdx;
+    });
+    return lanes.length;
+  }
+
+  var euLanes = assignLanes(EUROPE);
+  var cnLanes = assignLanes(CHINA);
+
+  /* ---------- Layout dimensions ---------- */
+  var LANE_HEIGHT = 34;       // height of one lane row (single line)
+  var LANE_GAP    = 5;        // gap between lanes
+  var PAD_TOP     = 10;       // top padding inside timeline-inner
+  var PAD_BOTTOM  = 10;       // bottom padding
+  var AXIS_GAP    = 38;       // gap between axis and nearest lane (fits tick labels)
+
+  // Each half is sized to fit its own lanes, so blocks never overflow.
+  var euHeight = euLanes * LANE_HEIGHT + Math.max(0, euLanes - 1) * LANE_GAP;
+  var cnHeight = cnLanes * LANE_HEIGHT + Math.max(0, cnLanes - 1) * LANE_GAP;
+  var topHalf    = PAD_TOP + euHeight + AXIS_GAP;
+  var bottomHalf = AXIS_GAP + cnHeight + PAD_BOTTOM;
+  var totalHeight = topHalf + bottomHalf;
+
+  inner.style.height = totalHeight + 'px';
+
+  /* ---------- Year ticks ---------- */
+  var ticksEl = document.getElementById('ticks');
+  var tickYears = [];
+  for (var y = -1000; y <= 2000; y += 500) tickYears.push(y);
+  tickYears.forEach(function (yr) {
+    var t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = yearToX(yr) + 'px';
+    var label = yr === 0 ? '1 CE' : (yr < 0 ? Math.abs(yr) + ' BCE' : yr + ' CE');
+    t.innerHTML = '<span class="tick-mark"></span><span>' + label + '</span>';
+    ticksEl.appendChild(t);
+  });
+
+  /* ---------- Render blocks ---------- */
+  // Europe: blocks sit ABOVE the axis. Lane 0 is closest to axis.
+  // China:  blocks sit BELOW the axis. Lane 0 is closest to axis.
+  var axisCenter = topHalf;
+
+  // Position the central axis and ticks at the true axis center
+  // The axis spans the full width so it connects to the rightmost vertical line
+  var axisEl = document.querySelector('.axis');
+  axisEl.style.top = axisCenter + 'px';
+  axisEl.style.left = '0px';
+  axisEl.style.right = '0px';
+  axisEl.style.width = 'auto';
+  ticksEl.style.top = axisCenter + 'px';
+
+  /* ---------- Tinted zone backgrounds ---------- */
+  var zoneEu = document.createElement('div');
+  zoneEu.className = 'zone eu';
+  zoneEu.style.height = axisCenter + 'px';
+  inner.appendChild(zoneEu);
+  var zoneCn = document.createElement('div');
+  zoneCn.className = 'zone cn';
+  zoneCn.style.height = (totalHeight - axisCenter) + 'px';
+  inner.appendChild(zoneCn);
+
+  /* ---------- Vertical year gridlines ---------- */
+  // Major lines every 500 years, minor every 250 years for easy reading
+  var gridYears = [];
+  for (var gy = -1000; gy <= 2000; gy += 250) {
+    gridYears.push({ year: gy, major: (gy % 500 === 0) });
+  }
+  gridYears.forEach(function (g) {
+    var gl = document.createElement('div');
+    gl.className = 'gridline' + (g.major ? ' major' : '');
+    gl.style.left = yearToX(g.year) + 'px';
+    inner.appendChild(gl);
+  });
+
+  function renderBlocks(list, side) {
+    list.forEach(function (p) {
+      var left  = yearToX(p.start);
+      var width = Math.max(yearsToWidth(p.start, p.end), MIN_BLOCK_WIDTH);
+
+      var block = document.createElement('div');
+      block.className = 'block ' + side;
+      block.style.left  = left + 'px';
+      block.style.width = width + 'px';
+      block.style.height = LANE_HEIGHT + 'px';
+
+      var top;
+      if (side === 'eu') {
+        // lane 0 closest to axis, going upward
+        top = axisCenter - AXIS_GAP - (p.lane + 1) * LANE_HEIGHT - p.lane * LANE_GAP;
+      } else {
+        top = axisCenter + AXIS_GAP + p.lane * (LANE_HEIGHT + LANE_GAP);
+      }
+      block.style.top = top + 'px';
+
+      var nameEl = document.createElement('div');
+      nameEl.className = 'b-name';
+      nameEl.textContent = p.name;
+      block.appendChild(nameEl);
+
+      // Show years only if the block is wide enough
+      if (width > 52) {
+        var yEl = document.createElement('div');
+        yEl.className = 'b-years';
+        yEl.textContent = fmtYears(p.start, p.end);
+        block.appendChild(yEl);
+      }
+
+      // Tooltip always has full info
+      var tip = document.createElement('div');
+      tip.className = 'tip';
+      tip.textContent = p.name + ' (' + fmtYears(p.start, p.end) + ')';
+      block.appendChild(tip);
+
+      inner.appendChild(block);
+    });
+  }
+
+  function fmtYears(a, b) {
+    function f(y) { return y <= 0 ? Math.abs(y) + ' BCE' : y + ' CE'; }
+    return f(a) + ' – ' + f(b);
+  }
+
+  renderBlocks(EUROPE, 'eu');
+  renderBlocks(CHINA,  'cn');
+
+  // Widen the inner so the axis reaches the rightmost block edge (the
+  // rightmost vertical line), keeping short MIN_BLOCK_WIDTH blocks in view.
+  var maxRight = availWidth;
+  EUROPE.concat(CHINA).forEach(function (p) {
+    var r = yearToX(p.start) + Math.max(yearsToWidth(p.start, p.end), MIN_BLOCK_WIDTH);
+    if (r > maxRight) maxRight = r;
+  });
+  inner.style.width = Math.ceil(maxRight) + 'px';
+
+  /* ---------- Responsive: re-position on resize ---------- */
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      // Recompute widths/positions by clearing blocks, ticks & gridlines
+      Array.prototype.forEach.call(inner.querySelectorAll('.block, .tick, .gridline'), function (el) { el.remove(); });
+      availWidth = inner.clientWidth || 900;
+      // re-render ticks
+      tickYears.forEach(function (yr) {
+        var t = document.createElement('div');
+        t.className = 'tick';
+        t.style.left = yearToX(yr) + 'px';
+        var label = yr === 0 ? '1 CE' : (yr < 0 ? Math.abs(yr) + ' BCE' : yr + ' CE');
+        t.innerHTML = '<span class="tick-mark"></span><span>' + label + '</span>';
+        ticksEl.appendChild(t);
+      });
+      // re-render gridlines
+      gridYears.forEach(function (g) {
+        var gl = document.createElement('div');
+        gl.className = 'gridline' + (g.major ? ' major' : '');
+        gl.style.left = yearToX(g.year) + 'px';
+        inner.appendChild(gl);
+      });
+      renderBlocks(EUROPE, 'eu');
+      renderBlocks(CHINA,  'cn');
+      // re-widen inner so the axis reaches the rightmost block edge
+      var maxRight2 = availWidth;
+      EUROPE.concat(CHINA).forEach(function (p) {
+        var r = yearToX(p.start) + Math.max(yearsToWidth(p.start, p.end), MIN_BLOCK_WIDTH);
+        if (r > maxRight2) maxRight2 = r;
+      });
+      inner.style.width = Math.ceil(maxRight2) + 'px';
+    }, 150);
+  });
+})();
+</script>
+</body>
+</html>
